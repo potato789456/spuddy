@@ -183,9 +183,15 @@ const VOICE_ACTIONS = {
     const q = $('#vc-q'), start = q.value.trim(), rec = new SR();
     rec.lang = S.voiceLang || 'en-US'; rec.continuous = true; rec.interimResults = true;
     rec.onresult = ev => {
-      let said = '';
-      for (let i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript;
-      if ($('#vc-q')) $('#vc-q').value = (start ? start + ' ' : '') + said.trim();
+      // Chrome on Android sends every new result as the whole sentence so far ("for", "for dinner", "for dinner I had"…),
+      // where other browsers send only the new words. A result that repeats what is already there replaces it instead of being added.
+      const parts = [];
+      for (let i = 0; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript.trim(), b = t.toLowerCase(), last = (parts[parts.length - 1] || '').toLowerCase();
+        if (!t || last.endsWith(b)) continue;
+        if (last && b.startsWith(last)) parts[parts.length - 1] = t; else parts.push(t);
+      }
+      if ($('#vc-q')) $('#vc-q').value = (start ? start + ' ' : '') + parts.join(' ');
     };
     rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Allow the microphone for Spuddy, or use the one on your keyboard'); else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('The microphone stopped. Try again or use the keyboard microphone.'); };
     rec.onend = () => { if (vcRec === rec) vcStop(); };
