@@ -350,3 +350,23 @@ html[data-theme="dark"] .wkgoal { border-top-color: rgba(255, 255, 255, .4); }
 .camshot { width: 72px; height: 72px; border-radius: 50%; background: #fff; border: 5px solid rgba(255, 255, 255, .45); background-clip: padding-box; }
 .camshot:active { transform: scale(.94); }
 .cammsg { color: #fff; text-align: center; padding: 30vh 28px 0; font-size: 16px; }
+
+/* Tell Spuddy (voice logging) */
+.voicebtn { margin-bottom: 12px; }
+.vcmic { display: flex; gap: 10px; align-items: center; }
+.vcmic .btn { width: auto; flex: 1; }
+.vcmic .seg { flex: 1.3; margin: 0; }
+#vc-mic.rec { background: var(--red); color: #fff; }
+.vcrow { background: var(--card); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; border: 2px solid var(--line); }
+.vcrow .n { font-weight: 700; }
+.vctag { display: inline-block; margin: 8px 0; padding: 6px 12px; border-radius: 99px; font-size: 13px; font-weight: 800; }
+.vctag.ok { background: #DDF3D6; color: #3C7F2F; }
+.vctag.new { background: #FFE6B8; color: #9A5B00; }
+.vcctl { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.vcctl .inp { padding: 9px 8px; font-size: 15px; }
+.vcctl .vcg { width: 72px; flex: none; text-align: right; }
+.vcctl select.inp { flex: 1; min-width: 0; }
+.vckeep { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.vcnew { border: 2px dashed #F2C77A; }
+html[data-theme="dark"] .vctag.ok { background: #22381F; color: #9BDB8E; }
+html[data-theme="dark"] .vctag.new { background: #4A3B22; color: #FFC970; }

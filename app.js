@@ -193,6 +193,7 @@ function viewToday() {
     <div class="sumside"><div class="line"><span>Eaten</span><b>${Math.round(t.kcal)}</b></div><div class="line"><span>Goal</span><b>${g.kcal}</b></div><div class="line"><span>Food quality</span><b>${badge(mixGrade(dayLog(day))) || '–'}</b></div></div>
   </div><div class="macros">${macroBar('Protein', t.p, g.p)}${macroBar('Carbs', t.c, g.c)}${macroBar('Fat', t.f, g.f)}${macroBar('Fiber', t.fi, g.fi)}</div></div>
   <div class="daynav"><button data-a="day" data-d="-1" aria-label="Previous day">‹</button><button class="daybtn" data-a="openCal">${niceDate(day)} <span class="caret">▾</span></button><button data-a="day" data-d="1" aria-label="Next day" ${day >= lastDay() ? 'disabled' : ''}>›</button></div>
+  <button class="btn ghost voicebtn" data-a="openVoice">🎤 Tell Spuddy what you ate</button>
   ${backupDue() ? `<div class="card"><b>🥔 Time for a backup</b><p class="muted small" style="margin:6px 0 12px">${S.lastBackup ? 'Your last backup was on ' + niceDate(S.lastBackup) + '.' : "You haven't saved a backup yet."} It keeps your foods, your days and your potato safe.</p><button class="btn sm" data-a="exportData">Save backup  +5 ${COIN}</button></div>` : ''}
   ${meals}${day === today() ? weekCard() : ''}`;
 }
@@ -326,7 +327,7 @@ function openSheet(html, auto, cls) {
   s.style.animation = 'none'; void s.offsetWidth; s.style.animation = '';
 }
 function closeSheet() {
-  stopScanner(); if (typeof camEnd === 'function') camEnd(null);
+  stopScanner(); if (typeof camEnd === 'function') camEnd(null); if (typeof vcStop === 'function') { vcStop(); vc = null; }
   $('#sheet').hidden = true; $('#backdrop').hidden = true; $('#sheet').innerHTML = ''; cur = null;
 }
 const shHead = title => `<div class="sh-head"><h2>${title}</h2><button class="x" data-a="closeSheet" aria-label="Close">✕</button></div>`;
@@ -675,7 +676,7 @@ const A = {
   importData() { $('#importFile').click(); },
 };
 
-Object.assign(A, SHARE_ACTIONS, XMAS_ACTIONS, AI_ACTIONS, MORE_ACTIONS);
+Object.assign(A, SHARE_ACTIONS, XMAS_ACTIONS, AI_ACTIONS, MORE_ACTIONS, VOICE_ACTIONS);
 
 document.addEventListener('click', ev => {
   if (swBlockClick) return;
