@@ -160,7 +160,41 @@ function vcPickList(q) {
     || `<p class="center muted" style="margin-top:16px">Nothing found for “${esc(q)}”.</p>`;
 }
 
-function vcStop() { if (vcRec) { const r = vcRec; vcRec = null; try { r.stop(); } catch (e) { } } const b = $('#vc-mic'); if (b) { b.textContent = '🎤 Speak'; b.classList.remove('rec'); } }
+const VC_PAUSE = 10000;   // stop listening after 10 seconds without new words
+function vcStop() {
+  if (vcRec) { const s = vcRec; vcRec = null; clearInterval(s.timer); try { s.rec && s.rec.stop(); } catch (e) { } }
+  const b = $('#vc-mic'); if (b) { b.textContent = '🎤 Speak'; b.classList.remove('rec'); }
+}
+// One round of listening. When the phone ends it after a short silence, the next round adds to the text already there.
+function vcListen(ses, SR) {
+  if (vcRec !== ses || !$('#vc-q')) return vcStop();
+  const start = $('#vc-q').value.trim(), rec = new SR();
+  ses.rec = rec;
+  rec.lang = S.voiceLang || 'en-US'; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = ev => {
+    // Chrome on Android sends every new result as the whole sentence so far ("for", "for dinner", "for dinner I had"…),
+    // where other browsers send only the new words. A result that repeats what is already there replaces it instead of being added.
+    const parts = [];
+    for (let i = 0; i < ev.results.length; i++) {
+      const t = ev.results[i][0].transcript.trim(), b = t.toLowerCase(), last = (parts[parts.length - 1] || '').toLowerCase();
+      if (!t || last.endsWith(b)) continue;
+      if (last && b.startsWith(last)) parts[parts.length - 1] = t; else parts.push(t);
+    }
+    if (parts.length) ses.heard = Date.now();
+    if ($('#vc-q') && vcRec === ses) $('#vc-q').value = (start ? start + ' ' : '') + parts.join(' ');
+  };
+  rec.onerror = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { ses.fatal = true; toast('Allow the microphone for Spuddy, or use the one on your keyboard'); }
+    else if (ev.error === 'audio-capture') { ses.fatal = true; toast('The microphone is not available. Use the one on your keyboard.'); }
+  };
+  rec.onend = () => {
+    if (vcRec !== ses || ses.rec !== rec) return;
+    if (ses.fatal || Date.now() - ses.heard > VC_PAUSE) return vcStop();
+    setTimeout(() => vcListen(ses, SR), 150);   // still within the pause: listen again
+  };
+  try { rec.start(); }
+  catch (e) { toast('The microphone is not available here. Use the one on your keyboard.'); vcStop(); }
+}
 
 document.addEventListener('input', ev => {
   if (!vc) { return; }
@@ -180,23 +214,12 @@ const VOICE_ACTIONS = {
   vcMic() {
     if (vcRec) return vcStop();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
-    const q = $('#vc-q'), start = q.value.trim(), rec = new SR();
-    rec.lang = S.voiceLang || 'en-US'; rec.continuous = true; rec.interimResults = true;
-    rec.onresult = ev => {
-      // Chrome on Android sends every new result as the whole sentence so far ("for", "for dinner", "for dinner I had"…),
-      // where other browsers send only the new words. A result that repeats what is already there replaces it instead of being added.
-      const parts = [];
-      for (let i = 0; i < ev.results.length; i++) {
-        const t = ev.results[i][0].transcript.trim(), b = t.toLowerCase(), last = (parts[parts.length - 1] || '').toLowerCase();
-        if (!t || last.endsWith(b)) continue;
-        if (last && b.startsWith(last)) parts[parts.length - 1] = t; else parts.push(t);
-      }
-      if ($('#vc-q')) $('#vc-q').value = (start ? start + ' ' : '') + parts.join(' ');
-    };
-    rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Allow the microphone for Spuddy, or use the one on your keyboard'); else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('The microphone stopped. Try again or use the keyboard microphone.'); };
-    rec.onend = () => { if (vcRec === rec) vcStop(); };
-    try { rec.start(); vcRec = rec; const b = $('#vc-mic'); b.textContent = '⏹ Stop'; b.classList.add('rec'); }
-    catch (e) { toast('The microphone is not available here. Use the one on your keyboard.'); }
+    // The phone ends listening after a second or two of silence. Spuddy starts it again straight away,
+    // and only stops after VC_PAUSE of silence, or when Stop is pressed.
+    const ses = { heard: Date.now(), rec: null, timer: setInterval(() => { if (vcRec === ses && Date.now() - ses.heard > VC_PAUSE) vcStop(); }, 500) };
+    vcRec = ses;
+    const b = $('#vc-mic'); if (b) { b.textContent = '⏹ Stop'; b.classList.add('rec'); }
+    vcListen(ses, SR);
   },
   async vcGo() {
     vcStop();

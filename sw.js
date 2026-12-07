@@ -1,5 +1,5 @@
 // Offline support: the app keeps working without a connection.
-const CACHE = 'spuddy-v19';
+const CACHE = 'spuddy-v20';
 const SHELL = ['./', 'index.html', 'styles.css', 'foods.js', 'potato.js', 'xmas.js', 'share.js', 'ai.js', 'more.js', 'voice.js', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
